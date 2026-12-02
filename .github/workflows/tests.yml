@@ -1,7 +1,7 @@
 # Runs on every push and pull request, on a Mac: the shell scripts parse, the plists and the userscript are
 # valid, the Swift tools build as install.sh builds them, then the unit tests replay the link cleaning rules,
-# Office metadata stripping, the FineTune patch, the wallpaper switching, the shortcut and the agents.
-# No Bluetooth, clipboard, TV, Wallper, network, Homebrew or permission needed.
+# Office metadata stripping, the FineTune patch, the wallpaper switching, the shortcut, the agents, and frontdesk
+# against a fake Mail folder. No Bluetooth, clipboard, TV, Wallper, Mail data, network, Homebrew or permission needed.
 name: Tests
 
 on:
@@ -31,7 +31,7 @@ jobs:
             echo "ok $f"
           done
       - name: Plists and workflows are valid
-        run: plutil -lint agents/*.plist services/*/Contents/Info.plist services/*/Contents/document.wflow
+        run: plutil -lint agents/*.plist services/*/Contents/Info.plist services/*/Contents/document.wflow frontdesk/calendar/Info.plist
       - name: Userscript parses
         run: node --check safari/auto-pip.user.js
       - name: Swift tools build
@@ -39,6 +39,7 @@ jobs:
           for src in clean-links/clean-links headset-guard/headset-guard wallper-sync/wallper-frame; do
             swiftc -O "$src.swift" -o "$RUNNER_TEMP/$(basename "$src")"
           done
+          swiftc -O -target "$(uname -m)-apple-macos14.0" frontdesk/calendar/main.swift -o "$RUNNER_TEMP/frontdesk-cal"
       - name: Tests
         env:
           CLEAN_LINKS: ${{ runner.temp }}/clean-links

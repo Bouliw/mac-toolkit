@@ -21,9 +21,10 @@ DESCRIPTION=(
   send-to-tv      "Share menu: send a YouTube video or a Twitch channel to an LG TV"
   auto-pip        "Safari: automatic picture-in-picture when you switch tabs"
   wallper-sync    "system wallpaper kept in sync with Wallper"
+  frontdesk       "Mail and Calendar for AI agents: search, read, draft (never sends), free time, events"
   finetune-patch  "FineTune rebuilt: per-app volume, audio devices left to macOS"
 )
-DEFAULT_TOOLS=(headset-guard clean-links fps-counter quick-actions download-video send-to-tv auto-pip wallper-sync)
+DEFAULT_TOOLS=(headset-guard clean-links fps-counter quick-actions download-video send-to-tv auto-pip wallper-sync frontdesk)
 
 title() { print -P "\n%B$1%b"; }
 ok()    { print -r -- "  ✓ $1"; }
@@ -233,6 +234,53 @@ install_wallper_sync() {
   copy_files "$HERE/wallper-sync/sync.py" "$BASE/wallper-sync" || return
   build_swift "$HERE/wallper-sync/wallper-frame.swift" "$BASE/wallper-sync" wallper-frame || return
   install_agent wallper-sync
+}
+
+install_frontdesk() {
+  local src="$HERE/frontdesk" dir="$BASE/frontdesk" bin="$HOME/.local/bin" skill
+  xcode-select -p >/dev/null 2>&1 || { skip "Command Line Tools required: xcode-select --install"; return 1; }
+  # the command: a Python package run by the system Python, no dependencies
+  mkdir -p "$dir" "$bin"
+  rm -rf "${dir:?}/lib"; mkdir -p "$dir/lib"
+  cp -R "$src/frontdesk" "$dir/lib/" && rm -rf "${dir:?}/lib/frontdesk/__pycache__" || return
+  print -r -- "#!/bin/sh
+PYTHONPATH=\"$dir/lib\${PYTHONPATH:+:\$PYTHONPATH}\" exec /usr/bin/python3 -m frontdesk \"\$@\"" > "$bin/frontdesk"
+  chmod +x "$bin/frontdesk" && ok "frontdesk command in $bin"
+  grep -qs '\.local/bin' "$HOME"/.zshrc "$HOME"/.zprofile "$HOME"/.zshenv "$HOME"/.bash_profile "$HOME"/.profile \
+    || note "add ~/.local/bin to your PATH: echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zprofile"
+  # the Calendar helper is a small app, so that macOS asks for Calendar access in its name. That access is tied
+  # to the app's signature, so the app is only rebuilt when its source changed.
+  local app="$dir/Frontdesk Calendar.app"
+  if [ -x "$app/Contents/MacOS/frontdesk-cal" ] && cmp -s "$src/calendar/main.swift" "$dir/main.swift" \
+     && cmp -s "$src/calendar/Info.plist" "$app/Contents/Info.plist"; then
+    ok "Calendar helper is up to date"
+  else
+    rm -rf "${dir:?}/Frontdesk Calendar.app" "${dir:?}/main.swift"; mkdir -p "$app/Contents/MacOS"
+    cp "$src/calendar/Info.plist" "$app/Contents/"
+    xcrun swiftc -O -target "$(uname -m)-apple-macos14.0" "$src/calendar/main.swift" \
+      -o "$app/Contents/MacOS/frontdesk-cal" 2>&1 | grep 'error' >&2
+    if [ -x "$app/Contents/MacOS/frontdesk-cal" ] && codesign --force --sign - "$app" >/dev/null 2>&1; then
+      cp "$src/calendar/main.swift" "$dir/"
+      ok "Calendar helper compiled: macOS asks for Calendar access on first use"
+    else
+      skip "could not build the Calendar helper (frontdesk mail still works)"
+    fi
+  fi
+  # the agent skills: zipped for the Claude apps, copied for Claude Code on request
+  mkdir -p "$dir/skills"
+  for skill in apple-mail apple-calendar; do
+    rm -f "$dir/skills/$skill.zip"
+    (cd "$src/skills" && zip -qrX "$dir/skills/$skill.zip" "$skill")
+  done
+  ok "skills to upload in the Claude apps: $dir/skills"
+  if [ -d "$HOME/.claude" ] && yes_no "Copy the skills into ~/.claude/skills for Claude Code?"; then
+    mkdir -p "$HOME/.claude/skills"
+    for skill in apple-mail apple-calendar; do
+      rm -rf "$HOME/.claude/skills/${skill:?}"; cp -R "$src/skills/$skill" "$HOME/.claude/skills/"
+    done
+    ok "skills copied into ~/.claude/skills"
+  fi
+  note "give Full Disk Access to the app that runs frontdesk (Terminal, Claude…), then check with: frontdesk doctor"
 }
 
 install_finetune_patch() {
