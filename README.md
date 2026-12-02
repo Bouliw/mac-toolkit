@@ -7,7 +7,7 @@
 
 [![Tests](https://github.com/Bouliw/mac-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/Bouliw/mac-toolkit/actions/workflows/tests.yml) [![License](https://img.shields.io/github/license/Bouliw/mac-toolkit)](LICENSE)
 
-Small tools I use every day on my Mac. Most run quietly in the background; the others live in the Finder's right-click menu or in Safari's Share menu.
+Small tools I use every day on my Mac. Most run quietly in the background, others live in the Finder's right-click menu or in Safari's Share menu, and one gives AI agents a way into Mail and Calendar.
 
 | Tool | What it does |
 |---|---|
@@ -19,6 +19,7 @@ Small tools I use every day on my Mac. Most run quietly in the background; the o
 | **Send to TV** | Share menu action: sends the YouTube video open in Safari, at the current timestamp, or a Twitch channel to an LG webOS TV. Pauses Safari and wakes the TV with Wake-on-LAN. |
 | **Auto PiP** | Safari userscript: the playing video goes picture-in-picture when you switch tabs or desktops and comes back when you return. Full screen is left alone. |
 | **WallperSync** | Keeps the system wallpaper (lock screen, Mission Control, desktop swipes) in sync with the live wallpaper set in Wallper. With Wallper's lock screen option on (macOS 26+), the lock screen stays animated; otherwise a still frame of the video is used. |
+| **frontdesk** | Mail and Calendar from the command line, for an AI agent or by hand: searches every mail account in under a second through Mail's own index, reads threads, prepares replies that open in Mail ready to send (it never sends), lists events, finds free time and adds events. Comes with two agent skills. See [frontdesk](frontdesk). |
 | **finetune-patch** | Build script for FineTune with its audio device management removed. See [finetune-patch](finetune-patch). |
 
 ## Requirements
@@ -29,6 +30,7 @@ Small tools I use every day on my Mac. Most run quietly in the background; the o
 - *Send to TV*: an LG TV in developer mode, set up with [ares-cli](https://github.com/webos-tools/cli) (`ares-setup-device`, then `ares-novacom --getkey`); `install.sh` reuses that key and the action talks to the TV over SSH with macOS's own `ssh`, which Shortcuts is allowed to use on the local network. By default it opens the YouTube and Twitch apps from the webOS Homebrew Channel; app IDs can be changed in the config (the Twitch app has to read a `channel` launch parameter, which webOS hands over as a JSON string). To let it turn the TV on, enable *TV On With Mobile › Turn on via Wi-Fi* in the TV settings
 - *Auto PiP*: the [Userscripts](https://github.com/quoid/userscripts) Safari extension
 - *WallperSync*: the Wallper app
+- *frontdesk*: Full Disk Access for the app that runs it (Terminal, the Claude app…), to read Mail's data
 
 ## Install
 
@@ -40,7 +42,7 @@ cd mac-toolkit
 ./install.sh --list          # list of tools
 ```
 
-Tools go to `~/Library/Scripts/mac-toolkit`, background services to `~/Library/LaunchAgents` (`local.mac-toolkit.*`), logs to `~/Library/Logs/mac-toolkit` and settings to `~/.config/mac-toolkit/config`. Running the script again updates everything in place.
+Tools go to `~/Library/Scripts/mac-toolkit` (plus the `frontdesk` command in `~/.local/bin`), background services to `~/Library/LaunchAgents` (`local.mac-toolkit.*`), logs to `~/Library/Logs/mac-toolkit` and settings to `~/.config/mac-toolkit/config`. Running the script again updates everything in place.
 
 The two Share menu actions are shortcuts: click *Add Shortcut* when the window opens, and turn on *Allow Running Scripts* in Shortcuts › Settings › Advanced. In Safari they are under Share › Shortcuts.
 
