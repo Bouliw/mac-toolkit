@@ -131,9 +131,11 @@ def build_mail(tmp):
     acon = sqlite3.connect(accounts)
     acon.execute("create table ZACCOUNT (Z_PK integer primary key, ZPARENTACCOUNT integer, ZIDENTIFIER text,"
                  " ZACCOUNTDESCRIPTION text, ZUSERNAME text)")
-    acon.execute("insert into ZACCOUNT values (1, null, 'PARENT', 'Work', 'me@example.org')")
-    acon.execute(f"insert into ZACCOUNT values (2, 1, '{WORK}', '', '')")
-    acon.execute(f"insert into ZACCOUNT values (3, null, '{SCHOOL}', 'School', 'me@school.edu')")
+    acon.executemany("insert into ZACCOUNT values (?, ?, ?, ?, ?)", [
+        (1, None, "PARENT", "Work", "me@example.org"),
+        (2, 1, WORK, "", ""),
+        (3, None, SCHOOL, "School", "me@school.edu"),
+    ])
     acon.commit()
     acon.close()
     return {

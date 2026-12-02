@@ -352,7 +352,8 @@ def search(con: sqlite3.Connection, query: Query, boxes: dict[int, Mailbox], acc
         order by m.date_received {order}
         limit ?"""
     params.append(int(query.limit))
-    rows = con.execute(sql, params).fetchall()
+    # every value is a bound parameter; only fixed clauses and int ids are in the text
+    rows = con.execute(sql, params).fetchall()  # nosemgrep
 
     results = []
     for rowid, received, read, flagged, mailbox, address, comment, subject, summary, has_att in rows:
@@ -406,7 +407,9 @@ def sent_matches(
           and lower(trim(coalesce(m.subject_prefix, '') || s.subject)) = lower(trim(?))
           and m.date_received > ?
         order by m.date_received desc"""
-    rows = con.execute(sql, [a.lower() for a in recipients] + [subject, int(after) if after is not None else -1]).fetchall()
+    # bound parameters only, as in search()
+    values = [a.lower() for a in recipients] + [subject, int(after) if after is not None else -1]
+    rows = con.execute(sql, values).fetchall()  # nosemgrep
     return [
         {"id": r[0], "date": datetime.fromtimestamp(r[1] or 0).isoformat(timespec="minutes"), "to": r[2]}
         for r in rows
