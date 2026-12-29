@@ -5,7 +5,7 @@
 
 # mac-toolkit
 
-[![Tests](https://github.com/Bouliw/mac-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/Bouliw/mac-toolkit/actions/workflows/tests.yml) [![License](https://img.shields.io/github/license/Bouliw/mac-toolkit)](LICENSE)
+[![Tests](https://github.com/Bouliw/mac-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/Bouliw/mac-toolkit/actions/workflows/tests.yml) [![License](https://img.shields.io/github/license/Bouliw/mac-toolkit)](LICENSE) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Bouliw/mac-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/Bouliw/mac-toolkit)
 
 Small tools I use every day on my Mac. Most run quietly in the background, others live in the Finder's right-click menu or in Safari's Share menu, and one gives AI agents a way into Mail and Calendar.
 
